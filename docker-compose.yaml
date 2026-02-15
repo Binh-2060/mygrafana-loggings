@@ -6,13 +6,15 @@ services:
       - "3000:3000"
     environment:
       - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_DATABASE_WAL=false
+      - GF_LOG_LEVEL=warn
     volumes:
       - ./grafana-data:/var/lib/grafana
       - ./grafana/datasource.yaml:/etc/grafana/provisioning/datasources/datasources.yaml
     depends_on:
       - loki
     labels:
-      app.name: "granfa_data"
+      app.name: "grafana"
       app.logging: "false"
     logging:
       driver: "json-file"
