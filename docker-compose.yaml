@@ -2,6 +2,8 @@ services:
   grafana:
     image: grafana/grafana:latest
     container_name: grafana
+    networks:
+      - monitoring
     ports:
       - "3000:3000"
     environment:
@@ -11,8 +13,6 @@ services:
     volumes:
       - ./grafana-data:/var/lib/grafana
       - ./grafana/datasource.yaml:/etc/grafana/provisioning/datasources/datasources.yaml
-    depends_on:
-      - loki
     labels:
       app.name: "grafana"
       app.logging: "false"
@@ -24,49 +24,122 @@ services:
         labels: "app.name,app.logging"
         tag: "{{.Name}}"
 
-  loki:
-    image: grafana/loki:latest
-    container_name: loki
+  victoriametrics:
+    image: victoriametrics/victoria-metrics:latest
+    container_name: victoriametrics
+    networks:
+      - monitoring
     ports:
-      - "3100:3100"
+      - "8428:8428"
     volumes:
-      - ./loki/config.yaml:/etc/loki/local-config.yaml
-      - ./loki-data:/loki
-    command: -config.file=/etc/loki/local-config.yaml
+      - ./vm-data:/victoria-metrics-data
+    command:
+      - "--storageDataPath=/victoria-metrics-data"
+      - "--retentionPeriod=7d"
+      - "--httpListenAddr=:8428"
     labels:
-      app.name: "loki"
+      app.name: "victoriametrics"
       app.logging: "false"
     logging:
       driver: "json-file"
       options:
         max-size: "10m"
         max-file: "5"
-        labels: "app.name,app.logging"
-        tag: "{{.Name}}"
 
-  fluent-bit:
-    image: fluent/fluent-bit:latest
-    container_name: fluent-bit
-    volumes:
-      - /var/lib/docker/containers:/var/lib/docker/containers:ro
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-      - ./fluentbit/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf
-      - ./fluentbit/parsers.conf:/fluent-bit/etc/parsers.conf
-      - ./fluentbit/filter_by_logging_label.lua:/fluent-bit/etc/filter_by_logging_label.lua:ro
+  vmagent:
+    image: victoriametrics/vmagent:latest
+    container_name: vmagent
+    networks:
+      - monitoring
     depends_on:
-      - loki
-
-  log-generator:
-    image: mingrammer/flog
-    container_name: log-generator
-    command: -f json -l -d 3s -n 1000000
+      - victoriametrics
+      - node-exporter
+    ports:
+      - "8429:8429"
+    volumes:
+      - ./vmagent-data:/vmagent-data
+      - ./vmagent/prometheus.yml:/etc/prometheus/prometheus.yml
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    command:
+      - "--promscrape.config=/etc/prometheus/prometheus.yml"
+      - "--remoteWrite.url=http://victoriametrics:8428/api/v1/write"
     labels:
-      app.name: "log_generator"
-      app.logging: "true"
+      app.name: "vmagent"
+      app.logging: "false"
     logging:
       driver: "json-file"
       options:
         max-size: "10m"
         max-file: "5"
-        labels: "app.name,app.logging"
-        tag: "{{.Name}}"
+
+  node-exporter:
+    image: prom/node-exporter:latest
+    container_name: node-exporter
+    networks:
+      - monitoring
+    ports:
+      - "9100:9100"
+    command:
+      - "--path.rootfs=/host"
+    pid: host # Add this
+    volumes:
+      - /:/host:ro,rslave
+    labels:
+      app.name: "node-exporter"
+      app.logging: "false"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  # loki:
+  #   image: grafana/loki:latest
+  #   container_name: loki
+  #   ports:
+  #     - "3100:3100"
+  #   volumes:
+  #     - ./loki/config.yaml:/etc/loki/local-config.yaml
+  #     - ./loki-data:/loki
+  #   command: -config.file=/etc/loki/local-config.yaml
+  #   labels:
+  #     app.name: "loki"
+  #     app.logging: "false"
+  #   logging:
+  #     driver: "json-file"
+  #     options:
+  #       max-size: "10m"
+  #       max-file: "5"
+  #       labels: "app.name,app.logging"
+  #       tag: "{{.Name}}"
+
+  # fluent-bit:
+  #   image: fluent/fluent-bit:latest
+  #   container_name: fluent-bit
+  #   volumes:
+  #     - /var/lib/docker/containers:/var/lib/docker/containers:ro
+  #     - /var/run/docker.sock:/var/run/docker.sock:ro
+  #     - ./fluentbit/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf
+  #     - ./fluentbit/parsers.conf:/fluent-bit/etc/parsers.conf
+  #     - ./fluentbit/filter_by_logging_label.lua:/fluent-bit/etc/filter_by_logging_label.lua:ro
+  #   depends_on:
+  #     - loki
+
+  # log-generator:
+  #   image: mingrammer/flog
+  #   container_name: log-generator
+  #   command: -f json -l -d 3s -n 1000000
+  #   labels:
+  #     app.name: "log_generator"
+  #     app.logging: "true"
+  #   logging:
+  #     driver: "json-file"
+  #     options:
+  #       max-size: "10m"
+  #       max-file: "5"
+  #       labels: "app.name,app.logging"
+  #       tag: "{{.Name}}"
+
+networks:
+  monitoring:
+    driver: bridge
