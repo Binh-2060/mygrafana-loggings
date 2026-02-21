@@ -1,48 +1,71 @@
 services:
-  grafana:
-    image: grafana/grafana:latest
-    container_name: grafana
-    ports:
-      - "3000:3000"
-    environment:
-      - GF_SECURITY_ADMIN_PASSWORD=admin
-      - GF_DATABASE_WAL=false
-      - GF_LOG_LEVEL=warn
-    volumes:
-      - ./grafana-data:/var/lib/grafana
-      - ./grafana/datasource.yaml:/etc/grafana/provisioning/datasources/datasources.yaml
-    depends_on:
-      - loki
-    labels:
-      app.name: "grafana"
-      app.logging: "false"
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "5"
-        labels: "app.name,app.logging"
-        tag: "{{.Name}}"
+  # grafana:
+  #   image: grafana/grafana:latest
+  #   container_name: grafana
+  #   ports:
+  #     - "3000:3000"
+  #   environment:
+  #     - GF_SECURITY_ADMIN_PASSWORD=admin
+  #     - GF_DATABASE_WAL=false
+  #     - GF_LOG_LEVEL=warn
+  #     - GF_INSTALL_PLUGINS=victoriametrics-logs-datasource
+  #     - GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS=victoriametrics-logs-datasource
+  #   volumes:
+  #     - ./grafana-data:/var/lib/grafana
+  #     - ./grafana/datasource.yaml:/etc/grafana/provisioning/datasources/datasources.yaml
+  #   depends_on:
+  #     - victorialogs
+  #   labels:
+  #     app.name: "grafana"
+  #     app.logging: "false"
+  #   logging:
+  #     driver: "json-file"
+  #     options:
+  #       max-size: "10m"
+  #       max-file: "5"
+  #       labels: "app.name,app.logging"
+  #       tag: "{{.Name}}"
 
-  loki:
-    image: grafana/loki:latest
-    container_name: loki
-    ports:
-      - "3100:3100"
-    volumes:
-      - ./loki/config.yaml:/etc/loki/local-config.yaml
-      - ./loki-data:/loki
-    command: -config.file=/etc/loki/local-config.yaml
-    labels:
-      app.name: "loki"
-      app.logging: "false"
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "5"
-        labels: "app.name,app.logging"
-        tag: "{{.Name}}"
+  # loki:
+  #   image: grafana/loki:latest
+  #   container_name: loki
+  #   ports:
+  #     - "3100:3100"
+  #   volumes:
+  #     - ./loki/config.yaml:/etc/loki/local-config.yaml
+  #     - ./loki-data:/loki
+  #   command: -config.file=/etc/loki/local-config.yaml
+  #   labels:
+  #     app.name: "loki"
+  #     app.logging: "false"
+  #   logging:
+  #     driver: "json-file"
+  #     options:
+  #       max-size: "10m"
+  #       max-file: "5"
+  #       labels: "app.name,app.logging"
+  #       tag: "{{.Name}}"
+
+  # victorialogs:
+  #   image: victoriametrics/victoria-logs:latest
+  #   container_name: victorialogs
+  #   ports:
+  #     - "9428:9428"
+  #   volumes:
+  #     - ./victorialogs-data:/vlogs
+  #   command:
+  #     - -storageDataPath=/vlogs
+  #     - -retentionPeriod=7d
+  #   labels:
+  #     app.name: "victorialogs"
+  #     app.logging: "false"
+  #   logging:
+  #     driver: "json-file"
+  #     options:
+  #       max-size: "10m"
+  #       max-file: "5"
+  #       labels: "app.name,app.logging"
+  #       tag: "{{.Name}}"
 
   fluent-bit:
     image: fluent/fluent-bit:latest
@@ -53,8 +76,8 @@ services:
       - ./fluentbit/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf
       - ./fluentbit/parsers.conf:/fluent-bit/etc/parsers.conf
       - ./fluentbit/filter_by_logging_label.lua:/fluent-bit/etc/filter_by_logging_label.lua:ro
-    depends_on:
-      - loki
+    # depends_on:
+    #   - victorialogs
 
   log-generator:
     image: mingrammer/flog

@@ -7,7 +7,7 @@ function filter_by_logging_label(tag, timestamp, record)
     local app_logging = attrs["app.logging"]
     
     if app_logging == "true" then
-        -- Extract labels for Loki
+        -- Extract labels for Loki | victoriousLogs
         record["app_name"] = attrs["app.name"] or "unknown"
         -- record["app_type"] = attrs["app.type"] or "unknown"
         -- record["app_environment"] = attrs["app.environment"] or "unknown"

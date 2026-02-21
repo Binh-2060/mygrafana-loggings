@@ -1,9 +1,15 @@
 apiVersion: 1
 
 datasources:
-  - name: Loki
-    type: loki
+  # - name: Loki
+  #   type: loki
+  #   access: proxy
+  #   url: http://loki:3100
+  #   isDefault: true
+  #   editable: true
+
+  - name: VictoriaLogs
+    type: victoriametrics-logs-datasource
+    url: http://victorialogs:9428
     access: proxy
-    url: http://loki:3100
     isDefault: true
-    editable: true
